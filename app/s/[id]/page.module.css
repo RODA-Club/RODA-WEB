@@ -1,0 +1,65 @@
+.header {
+  border-bottom: 1px solid var(--borde-suave);
+}
+
+.headerInner {
+  padding-top: 14px;
+  padding-bottom: 14px;
+  display: flex;
+  align-items: center;
+}
+
+.logoLink {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.logo {
+  height: 30px;
+  width: auto;
+  display: block;
+}
+
+.main {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 72px 20px 96px;
+}
+
+.title {
+  margin-top: 12px;
+}
+
+.lead {
+  margin: 20px 0 32px;
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--hueso);
+}
+
+.cta {
+  width: 100%;
+  min-height: 52px;
+  font-size: 17px;
+}
+
+.noApp {
+  margin-top: 56px;
+  padding-top: 32px;
+  border-top: 1px solid var(--borde-suave);
+  color: var(--texto-3);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.noApp p {
+  margin: 8px 0 24px;
+}
+
+.h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--blanco);
+}
