@@ -63,6 +63,14 @@ export function primerNombre(nombre: string): string {
   return nombre.trim().split(/\s+/)[0] || nombre;
 }
 
+// Cualquiera puede anotar el mail de otra persona. Si en el nombre ponen un link, el
+// mail no lo repite: si no, le llegaría un link trucho firmado por RODA.
+const LINK = /https?:|www\.|\/\/|@|[\p{L}\d-]\.\p{L}{2,}/iu;
+export function textoSeguro(texto: string, reemplazo: string): string {
+  if (LINK.test(texto)) return reemplazo;
+  return texto.length > 60 ? `${texto.slice(0, 59).trimEnd()}…` : texto;
+}
+
 // --- Plantillas ---
 
 export const IG_URL = "https://instagram.com/rodaclub.ar";
@@ -70,7 +78,8 @@ export const IG_BUTTON = "Seguir a @rodaclub.ar";
 export const PRIVACIDAD_URL = "https://rodaclub.ar/privacidad";
 
 export function mailContent(lead: Lead): MailContent {
-  const saludo = `Hola ${primerNombre(lead.nombre)}:`;
+  const nombre = textoSeguro(primerNombre(lead.nombre), "");
+  const saludo = nombre ? `Hola ${nombre}:` : "Hola:";
   const zona = zonaCorta(lead.zona);
 
   if (lead.tipo === "ciclista") {
@@ -117,7 +126,7 @@ export function mailContent(lead: Lead): MailContent {
       intro:
         "Gracias por sumar tu grupo. Los grupos son el corazón de RODA, y los primeros en anotarse entran como grupos fundadores: los cargamos antes de la apertura y aparecen primero cuando abra la app.",
       pase: {
-        titulo: lead.grupo_nombre,
+        titulo: textoSeguro(lead.grupo_nombre, "Tu grupo"),
         chip: "Grupo fundador",
         celdas: [
           { label: "Zona", value: zona },
@@ -150,7 +159,7 @@ export function mailContent(lead: Lead): MailContent {
     intro:
       "Gracias por sumar tu negocio. Los primeros en anotarse entran como aliados fundadores, sin costo durante todo el piloto.",
     pase: {
-      titulo: lead.local_nombre,
+      titulo: textoSeguro(lead.local_nombre, "Tu negocio"),
       chip: "Aliado fundador",
       celdas: [
         { label: "Tipo", value: negocioCorto(lead.local_tipo) },

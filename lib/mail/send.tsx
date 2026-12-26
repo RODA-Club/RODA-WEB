@@ -110,3 +110,22 @@ export async function sendLeadEmails(lead: Lead) {
 
   await Promise.all(envios);
 }
+
+// Un solo aviso al equipo cuando las altas del día pasan el tope de mails: puede
+// ser una publicación que explotó o alguien abusando del formulario.
+export async function avisarTope(altas: number) {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) return;
+  const { error } = await new Resend(key).emails.send({
+    from: FROM,
+    to: EQUIPO,
+    subject: "Hoy hubo muchas altas en rodaclub.ar",
+    text: [
+      `Van ${altas} altas en las últimas 24 horas y se llegó al tope de mails del día.`,
+      "",
+      "Las altas se siguen guardando en Supabase, pero sin mail de confirmación ni aviso a esta casilla.",
+      "Mirá la tabla leads: si es gente real, hay que subir el tope (lib/limites.ts). Si son datos inventados, alguien está abusando del formulario.",
+    ].join("\n"),
+  });
+  if (error) console.error("mail: falló el aviso de tope", error.name);
+}

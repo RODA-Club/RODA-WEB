@@ -2,8 +2,13 @@ import { z } from "zod";
 import { CONSENTIMIENTO_VERSION } from "./legal";
 import { BICIS, CANTIDADES, LOCAL_TIPOS, RITMOS_CICLISTA, RITMOS_GRUPO, RITMOS_VIEJOS, ZONAS } from "./opciones";
 
+// Saca saltos de línea y caracteres invisibles (los que dan vuelta el texto sirven para
+// hacerse pasar por otro). Queda permitido el que une emojis (U+200D).
+const limpiar = (v: string) =>
+  v.replace(/[\u200B\u200C\u200E\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, "").replace(/[\p{Cc}\s]+/gu, " ");
+
 // Texto requerido / opcional. Los opcionales vacíos se guardan como null.
-const req = (max: number) => z.string().trim().min(1).max(max);
+const req = (max: number) => z.string().transform(limpiar).pipe(z.string().trim().min(1).max(max));
 const opt = (max: number) =>
   z
     .string()
@@ -11,6 +16,13 @@ const opt = (max: number) =>
     .max(max)
     .nullish()
     .transform((v) => v || null);
+
+// De dónde vino la visita: si es muy largo se corta, nunca frena el alta.
+const origen = (max: number) =>
+  z
+    .string()
+    .nullish()
+    .transform((v) => v?.trim().slice(0, max) || null);
 
 // Ritmo con la escala anterior → escala actual.
 const ritmo = <T extends z.ZodType>(schema: T) =>
@@ -25,13 +37,13 @@ const base = {
   // Casilla opcional para recibir novedades (newsletter); destildada por defecto.
   novedades: z.boolean().default(false),
 
-  utm_source: opt(200),
-  utm_medium: opt(200),
-  utm_campaign: opt(200),
-  utm_content: opt(200),
-  utm_term: opt(200),
-  ref: opt(100),
-  referrer: opt(500),
+  utm_source: origen(200),
+  utm_medium: origen(200),
+  utm_campaign: origen(200),
+  utm_content: origen(200),
+  utm_term: origen(200),
+  ref: origen(100),
+  referrer: origen(500),
 };
 
 export const leadSchema = z.discriminatedUnion("tipo", [

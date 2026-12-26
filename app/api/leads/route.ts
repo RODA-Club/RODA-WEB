@@ -1,18 +1,34 @@
 import { createClient } from "@supabase/supabase-js";
 import { after } from "next/server";
-import { leadSchema, toRow } from "@/lib/leads";
-import { sendLeadEmails } from "@/lib/mail/send";
+import { leadSchema, toRow, type Lead } from "@/lib/leads";
+import { altasDelDia, demasiadosPedidos, TOPE_MAILS_POR_DIA } from "@/lib/limites";
+import { avisarTope, sendLeadEmails } from "@/lib/mail/send";
 
 // Mínimo de tiempo entre que carga la página y llega el envío (anti-bots).
 const MIN_ELAPSED_MS = 2000;
+// Un alta completa ocupa unos 2 KB.
+const MAX_BODY = 20_000;
+
+const invalido = (status: number) => Response.json({ ok: false, error: "invalid" }, { status });
 
 export async function POST(request: Request) {
+  // Otra página no puede mandar el formulario desde el navegador de una visita.
+  if (request.headers.get("sec-fetch-site") === "cross-site") return invalido(403);
+  if (Number(request.headers.get("content-length")) > MAX_BODY) return invalido(413);
+  if (demasiadosPedidos(request.headers.get("x-real-ip"))) {
+    console.error("leads: demasiados pedidos de una misma IP");
+    return Response.json({ ok: false, error: "server" }, { status: 429 });
+  }
+
   let body: Record<string, unknown>;
   try {
-    body = await request.json();
+    const texto = await request.text();
+    if (texto.length > MAX_BODY) return invalido(413);
+    body = JSON.parse(texto);
   } catch {
-    return Response.json({ ok: false, error: "invalid" }, { status: 400 });
+    return invalido(400);
   }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) return invalido(400);
 
   // Honeypot: un humano nunca lo ve. Respondemos ok para no darle pistas al bot.
   if (typeof body.website === "string" && body.website.trim() !== "") {
@@ -70,7 +86,15 @@ export async function POST(request: Request) {
 
   // Mail de confirmación solo en altas nuevas, después de responder: si falla,
   // el alta ya está guardada y la persona ve igual "Ya estás adentro.".
-  if (esAltaNueva) after(() => sendLeadEmails(parsed.data));
+  if (esAltaNueva) {
+    const lead: Lead = parsed.data;
+    after(async () => {
+      const hoy = await altasDelDia(supabase);
+      if (hoy <= TOPE_MAILS_POR_DIA) return sendLeadEmails(lead);
+      console.error(`leads: ${hoy} altas en 24 h, pasó el tope de mails (${TOPE_MAILS_POR_DIA}); se guarda sin mail`);
+      if (hoy === TOPE_MAILS_POR_DIA + 1) await avisarTope(hoy);
+    });
+  }
 
   return Response.json({ ok: true });
 }
