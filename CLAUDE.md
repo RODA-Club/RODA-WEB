@@ -118,7 +118,7 @@ Todo lo que llega a cualquier dirección @rodaclub.ar se reenvía a roda.club.ap
 - **Formulario** (`app/api/leads/route.ts`, `lib/limites.ts`): un alta real nunca se rechaza. Se frenan los pedidos desde otras páginas, los de más de 20 KB y más de 60 en 10 minutos desde una misma IP.
 - **Mails:** hasta 80 confirmaciones por día (`TOPE_MAILS_POR_DIA`; Resend gratis da 100 en total). Pasado el tope el alta se guarda igual, sin mail, y llega un aviso a roda.club.app@gmail.com. Si el nombre, el grupo o el negocio traen un link, el mail no lo repite (`textoSeguro` en `lib/mail/content.ts`).
 - **Cabeceras** en `next.config.ts` (solo en producción). La CSP deja cargar únicamente cosas de rodaclub.ar: si se suma un servicio externo, hay que agregarlo ahí o el navegador lo bloquea.
-- **Automático:** `.github/workflows/controles.yml` corre con cada push: claves subidas por error, `npm run auditoria` (dependencias; las excepciones se anotan en `scripts/auditoria.mjs` con el porqué), build y `npm run prueba:seguridad` (hace de atacante con Supabase y Resend de mentira). Si queda en rojo, no se publica.
+- **Automático:** `.github/workflows/controles.yml` corre con cada push: claves subidas por error, `npm run auditoria` (dependencias; las excepciones se anotan en `scripts/auditoria.mjs` con el porqué), build y `npm run prueba:seguridad` (hace de atacante con Supabase y Resend de mentira). Ojo: Vercel publica aunque quede en rojo, así que los cambios van primero a una rama y pasan a producción recién en verde.
 - El repo es público: nada de datos de personas, claves ni notas internas.
 
 ## Dominio
