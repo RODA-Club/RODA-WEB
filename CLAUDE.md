@@ -114,6 +114,13 @@ Todo lo que llega a cualquier dirección @rodaclub.ar se reenvía a roda.club.ap
 - Si el reenvío falla, se loguea (`inbound: falló el reenvío …`) y se responde 200 igual, para que Resend no reintente en loop. El envío usa `idempotencyKey` por mail, así un reintento de Resend no lo duplica.
 - Necesita que `RESEND_API_KEY` sea **Full access**: con una key de Sending access no se puede leer el mail recibido.
 
+## Seguridad
+- **Formulario** (`app/api/leads/route.ts`, `lib/limites.ts`): un alta real nunca se rechaza. Se frenan los pedidos desde otras páginas, los de más de 20 KB y más de 60 en 10 minutos desde una misma IP.
+- **Mails:** hasta 80 confirmaciones por día (`TOPE_MAILS_POR_DIA`; Resend gratis da 100 en total). Pasado el tope el alta se guarda igual, sin mail, y llega un aviso a roda.club.app@gmail.com. Si el nombre, el grupo o el negocio traen un link, el mail no lo repite (`textoSeguro` en `lib/mail/content.ts`).
+- **Cabeceras** en `next.config.ts` (solo en producción). La CSP deja cargar únicamente cosas de rodaclub.ar: si se suma un servicio externo, hay que agregarlo ahí o el navegador lo bloquea.
+- **Automático:** `.github/workflows/controles.yml` corre con cada push: claves subidas por error, `npm run auditoria` (dependencias; las excepciones se anotan en `scripts/auditoria.mjs` con el porqué), build y `npm run prueba:seguridad` (hace de atacante con Supabase y Resend de mentira). Si queda en rojo, no se publica.
+- El repo es público: nada de datos de personas, claves ni notas internas.
+
 ## Dominio
 Pendiente. Preferido: rodaclub.com.ar (a confirmar en nic.ar); alternativa: rodaclub.app. Mientras tanto, usar la URL de Vercel.
 

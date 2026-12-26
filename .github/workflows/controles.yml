@@ -1,0 +1,49 @@
+# Controles automáticos: corren solos con cada cambio que se sube y una vez por semana.
+# Si algo falla, GitHub manda un mail y el cambio queda marcado con una cruz roja.
+name: Controles
+
+on:
+  push:
+  schedule:
+    - cron: '23 11 * * 1'
+  workflow_dispatch:
+
+# Solo lectura: aunque alguien se cuele en una dependencia, desde acá no puede cambiar el repo.
+permissions:
+  contents: read
+
+concurrency:
+  group: controles-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secretos:
+    name: Que no se haya subido ninguna clave
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # gitleaks v8.30.1
+      - run: >-
+          docker run --rm -v "$PWD:/repo:ro"
+          zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git /repo --redact --no-banner
+
+  web:
+    name: Código, dependencias y prueba de ataque
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npm run auditoria
+      - run: npm run build
+      - run: npm run prueba:seguridad

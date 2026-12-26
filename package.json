@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "auditoria": "node scripts/auditoria.mjs",
+    "prueba:seguridad": "node scripts/prueba-seguridad.mjs"
   },
   "dependencies": {
     "@react-email/components": "^1.0.12",
